@@ -2,7 +2,10 @@
 import json
 
 from app.services.gemini_service import client
-from app.services.ai_sanitizer import prepare_findings_for_ai
+from app.services.ai_sanitizer import (
+    prepare_findings_for_ai,
+    sanitize_ai_response
+)
 
 
 MODEL_NAME = "gemini-3.5-flash-lite"
@@ -164,5 +167,8 @@ Input findings:
 
         if original_issue:
             analysis_item["issue"] = original_issue
+
+    # Sanitize Gemini output before returning it.
+    analysis = sanitize_ai_response(analysis)
 
     return analysis

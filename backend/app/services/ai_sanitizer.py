@@ -88,3 +88,32 @@ def prepare_findings_for_ai(findings):
         })
 
     return safe_findings
+
+
+def sanitize_ai_response(analysis):
+    """
+    Sanitize Gemini-generated analysis before returning it.
+    """
+
+    if not isinstance(analysis, list):
+        raise ValueError("AI analysis must be a list.")
+
+    safe_analysis = []
+
+    for item in analysis:
+
+        if not isinstance(item, dict):
+            raise ValueError("Invalid AI analysis item.")
+
+        safe_item = {}
+
+        for key, value in item.items():
+
+            if isinstance(value, str):
+                safe_item[key] = redact_sensitive_data(value)
+            else:
+                safe_item[key] = value
+
+        safe_analysis.append(safe_item)
+
+    return safe_analysis
