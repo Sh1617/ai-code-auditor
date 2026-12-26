@@ -45,6 +45,24 @@ def prioritize_findings(findings):
     )
 
 
+def assign_risk_priority(finding):
+    """Assign a risk-priority label based on severity."""
+
+    severity = str(
+        finding.get("severity", "LOW")
+    ).upper()
+
+    if severity == "CRITICAL":
+        return "URGENT"
+
+    if severity == "HIGH":
+        return "HIGH PRIORITY"
+
+    if severity == "MEDIUM":
+        return "NORMAL"
+
+    return "LOW PRIORITY"
+
 
 def sanitize_response(data):
     """Recursively sanitize sensitive values in API response data."""
@@ -90,10 +108,14 @@ def run_unified_scan(repository_path: str):
         + quality_result.get("findings", [])
     )
 
-    # Prioritize findings before AI analysis
+    # 5. Prioritize findings
     all_findings = prioritize_findings(all_findings)
 
-    # 5. Count findings by severity
+    # 6. Assign risk-priority labels
+    for finding in all_findings:
+        finding["risk_priority"] = assign_risk_priority(finding)
+
+    # 7. Count findings by severity
     severity_summary = {
         "CRITICAL": 0,
         "HIGH": 0,
@@ -109,7 +131,7 @@ def run_unified_scan(repository_path: str):
         if severity in severity_summary:
             severity_summary[severity] += 1
 
-    # 6. Gemini AI batch analysis
+    # 8. Gemini AI batch analysis
     ai_analysis = {
         "status": "not_started",
         "total_findings": len(all_findings),
@@ -178,7 +200,7 @@ def run_unified_scan(repository_path: str):
     else:
         ai_analysis["status"] = "completed"
 
-    # 7. Build final response
+    # 9. Build final response
     final_response = {
         "repository_path": str(root),
         "scanner": "Unified Code Auditor",
@@ -193,5 +215,5 @@ def run_unified_scan(repository_path: str):
         "findings": all_findings
     }
 
-    # 8. Sanitize every string before returning the response
+    # 10. Sanitize every string before returning the response
     return sanitize_response(final_response)
