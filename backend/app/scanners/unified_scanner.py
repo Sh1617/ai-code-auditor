@@ -4,64 +4,31 @@ from pathlib import Path
 from app.scanners.secret_scanner import scan_secrets
 from app.scanners.static_analyzer import scan_static_analysis
 from app.scanners.code_quality_scanner import scan_code_quality
-
-
-def run_unified_scan(repository_path: str):
-
-    root = Path(repository_path).resolve()
-
-    if not root.exists() or not root.is_dir():
-        raise ValueError("Repository directory does not exist")
-
-    # 1. Secret detection
-    secret_result = scan_secrets(str(root))
-
-    # 2. Security analysis: Bandit + Semgrep
-    static_result = scan_static_analysis(str(root))
-
-    # 3. Code quality analysis: Ruff
-    quality_result = scan_code_quality(str(root))
-
-    # Combine all findings
-    all_findings = (
-        secret_result.get("findings", [])
-        + static_result.get("findings", [])
-        + quality_result.get("findings", [])
-    )
-
-    # Count findings by severity
-    severity_summary = {
-        "CRITICAL": 0,
-        "HIGH": 0,
-        "MEDIUM": 0,
-        "LOW": 0
-    }
-
-    for finding in all_findings:
-        severity = finding.get("severity", "LOW").upper()
-
-        if severity in severity_summary:
-            severity_summary[severity] += 1
-
-    return {
-        "repository_path": str(root),
-        "scanner": "Unified Code Auditor",
-        "total_findings": len(all_findings),
-        "severity_summary": severity_summary,
-        "scanner_results": {
-            "secret_detection": secret_result,
-            "static_analysis": static_result,
-            "code_quality": quality_result
-        },
-        "findings": all_findings
-    }
-
-from pathlib import Path
-
-from app.scanners.secret_scanner import scan_secrets
-from app.scanners.static_analyzer import scan_static_analysis
-from app.scanners.code_quality_scanner import scan_code_quality
 from app.services.ai_analyzer import analyze_findings
+from app.services.ai_sanitizer import redact_sensitive_data
+
+
+def sanitize_response(data):
+    """
+    Recursively sanitize sensitive values in API response data.
+    """
+
+    if isinstance(data, dict):
+        return {
+            key: sanitize_response(value)
+            for key, value in data.items()
+        }
+
+    if isinstance(data, list):
+        return [
+            sanitize_response(item)
+            for item in data
+        ]
+
+    if isinstance(data, str):
+        return redact_sensitive_data(data)
+
+    return data
 
 
 def run_unified_scan(repository_path: str):
@@ -96,7 +63,9 @@ def run_unified_scan(repository_path: str):
     }
 
     for finding in all_findings:
-        severity = finding.get("severity", "LOW").upper()
+        severity = str(
+            finding.get("severity", "LOW")
+        ).upper()
 
         if severity in severity_summary:
             severity_summary[severity] += 1
@@ -139,25 +108,29 @@ def run_unified_scan(repository_path: str):
         except Exception:
             ai_analysis.update({
                 "status": "failed",
-                "error": "Gemini AI analysis failed. Scanner results are still available."
+                "error": (
+                    "Gemini AI analysis failed. "
+                    "Scanner results are still available."
+                )
             })
 
     else:
         ai_analysis["status"] = "completed"
 
-    # 7. Final response
-    return {
+    # 7. Build final response
+    final_response = {
         "repository_path": str(root),
         "scanner": "Unified Code Auditor",
         "total_findings": len(all_findings),
         "severity_summary": severity_summary,
-
         "scanner_results": {
             "secret_detection": secret_result,
             "static_analysis": static_result,
             "code_quality": quality_result
         },
-
         "ai_analysis": ai_analysis,
         "findings": all_findings
     }
+
+    # 8. Sanitize every string before returning the response
+    return sanitize_response(final_response)
