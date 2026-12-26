@@ -125,13 +125,9 @@ def run_unified_scan(repository_path: str):
         "errors": []
     })
 
-    verified_findings = workflow_result.get(
-        "verification_results",
-        all_findings
-    )
-
-    # 5. Prioritize verified findings
-    all_findings = prioritize_findings(verified_findings)
+    # Keep all original scanner findings.
+    # LangGraph classifications are supplementary.
+    all_findings = prioritize_findings(all_findings)
 
     # 6. Assign risk labels
     for finding in all_findings:
