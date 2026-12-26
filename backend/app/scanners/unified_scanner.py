@@ -11,6 +11,41 @@ from app.services.ai_sanitizer import redact_sensitive_data
 AI_BATCH_SIZE = 20
 
 
+SEVERITY_PRIORITY = {
+    "CRITICAL": 4,
+    "HIGH": 3,
+    "MEDIUM": 2,
+    "LOW": 1
+}
+
+CONFIDENCE_PRIORITY = {
+    "HIGH": 3,
+    "MEDIUM": 2,
+    "LOW": 1,
+    "UNKNOWN": 0
+}
+
+
+def prioritize_findings(findings):
+    """Sort findings by severity first, then confidence."""
+
+    return sorted(
+        findings,
+        key=lambda finding: (
+            SEVERITY_PRIORITY.get(
+                str(finding.get("severity", "LOW")).upper(),
+                0
+            ),
+            CONFIDENCE_PRIORITY.get(
+                str(finding.get("confidence", "UNKNOWN")).upper(),
+                0
+            )
+        ),
+        reverse=True
+    )
+
+
+
 def sanitize_response(data):
     """Recursively sanitize sensitive values in API response data."""
 
@@ -54,6 +89,9 @@ def run_unified_scan(repository_path: str):
         + static_result.get("findings", [])
         + quality_result.get("findings", [])
     )
+
+    # Prioritize findings before AI analysis
+    all_findings = prioritize_findings(all_findings)
 
     # 5. Count findings by severity
     severity_summary = {
