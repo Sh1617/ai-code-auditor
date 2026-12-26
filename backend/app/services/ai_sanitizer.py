@@ -21,7 +21,7 @@ REDACTION_PATTERNS = [
         "[REDACTED_PRIVATE_KEY]"
     ),
 
-    # Passwords and credentials in assignments
+    # Credential assignments
     (
         r"""(?i)\b(password|passwd|pwd|api_key|apikey|api_secret|secret_key|client_secret|access_token|auth_token)\b\s*[:=]\s*(['"])[^'"]{1,}(['"])""",
         r"\1=\2[REDACTED]\3"
@@ -31,12 +31,6 @@ REDACTION_PATTERNS = [
     (
         r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+",
         "Bearer [REDACTED]"
-    ),
-
-    # Generic long quoted values
-    (
-        r"""(['"])[^'"]{8,}(['"])""",
-        r"\1[REDACTED]\2"
     )
 ]
 
