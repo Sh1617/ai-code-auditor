@@ -143,7 +143,26 @@ Input findings:
             "Gemini returned an invalid JSON response."
         ) from error
 
-    return validate_analysis(
+    analysis = validate_analysis(
         analysis,
         len(safe_findings)
     )
+
+    # Preserve original scanner evidence.
+    for original_finding, analysis_item in zip(findings[:20], analysis):
+
+        # Preserve original severity.
+        original_severity = str(
+            original_finding.get("severity", "LOW")
+        ).upper().strip()
+
+        if original_severity in VALID_SEVERITIES:
+            analysis_item["severity"] = original_severity
+
+        # Preserve original scanner issue description.
+        original_issue = original_finding.get("issue")
+
+        if original_issue:
+            analysis_item["issue"] = original_issue
+
+    return analysis
