@@ -24,6 +24,36 @@ REQUIRED_FIELDS = {
 }
 
 
+def parse_gemini_response(response_text):
+    """
+    Safely parse Gemini's JSON response.
+    """
+
+    if not isinstance(response_text, str) or not response_text.strip():
+        raise ValueError("Gemini returned an empty response.")
+
+    response_text = response_text.strip()
+
+    # Remove Markdown code fences
+    if response_text.startswith("```"):
+        lines = response_text.splitlines()
+
+        if lines[-1].strip() == "```":
+            lines = lines[1:-1]
+        else:
+            lines = lines[1:]
+
+        response_text = "\n".join(lines).strip()
+
+    try:
+        return json.loads(response_text)
+
+    except json.JSONDecodeError as error:
+        raise ValueError(
+            "Gemini returned an invalid JSON response."
+        ) from error
+
+
 def validate_analysis(analysis, expected_count):
     """
     Validate Gemini's response before returning it.
@@ -45,6 +75,13 @@ def validate_analysis(analysis, expected_count):
             )
 
         missing_fields = REQUIRED_FIELDS - set(item.keys())
+        extra_fields = set(item.keys()) - REQUIRED_FIELDS
+
+        if extra_fields:
+            raise ValueError(
+                f"Unexpected fields at index {index}: "
+                f"{', '.join(sorted(extra_fields))}"
+            )
 
         if missing_fields:
             raise ValueError(
@@ -123,38 +160,28 @@ Input findings:
 {json.dumps(safe_findings, indent=2)}
 """
 
+    # Request AI analysis
     response = client.models.generate_content(
         model=MODEL_NAME,
         contents=prompt
     )
 
-    if not response.text:
-        raise ValueError("Gemini returned an empty response.")
+    # Parse Gemini response
+    analysis = parse_gemini_response(response.text)
 
-    response_text = response.text.strip()
-
-    # Remove Markdown code fences
-    if response_text.startswith("```"):
-        response_text = response_text.split("\n", 1)[1]
-        response_text = response_text.rsplit("```", 1)[0].strip()
-
-    try:
-        analysis = json.loads(response_text)
-
-    except json.JSONDecodeError as error:
-        raise ValueError(
-            "Gemini returned an invalid JSON response."
-        ) from error
-
+    # Validate AI response
     analysis = validate_analysis(
         analysis,
         len(safe_findings)
     )
 
-    # Preserve original scanner evidence.
-    for original_finding, analysis_item in zip(findings[:20], analysis):
+    # Preserve original scanner evidence
+    for original_finding, analysis_item in zip(
+        findings[:20],
+        analysis
+    ):
 
-        # Preserve original severity.
+        # Preserve original scanner severity
         original_severity = str(
             original_finding.get("severity", "LOW")
         ).upper().strip()
@@ -162,13 +189,13 @@ Input findings:
         if original_severity in VALID_SEVERITIES:
             analysis_item["severity"] = original_severity
 
-        # Preserve original scanner issue description.
+        # Preserve original scanner issue description
         original_issue = original_finding.get("issue")
 
         if original_issue:
             analysis_item["issue"] = original_issue
 
-    # Sanitize Gemini output before returning it.
+    # Sanitize Gemini output before returning it
     analysis = sanitize_ai_response(analysis)
 
     return analysis
