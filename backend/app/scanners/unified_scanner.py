@@ -8,10 +8,11 @@ from app.services.ai_analyzer import analyze_findings
 from app.services.ai_sanitizer import redact_sensitive_data
 
 
+AI_BATCH_SIZE = 20
+
+
 def sanitize_response(data):
-    """
-    Recursively sanitize sensitive values in API response data.
-    """
+    """Recursively sanitize sensitive values in API response data."""
 
     if isinstance(data, dict):
         return {
@@ -70,7 +71,7 @@ def run_unified_scan(repository_path: str):
         if severity in severity_summary:
             severity_summary[severity] += 1
 
-    # 6. Gemini AI analysis
+    # 6. Gemini AI batch analysis
     ai_analysis = {
         "status": "not_started",
         "total_findings": len(all_findings),
@@ -82,37 +83,59 @@ def run_unified_scan(repository_path: str):
 
     if all_findings:
 
-        findings_to_analyze = all_findings[:20]
+        all_ai_results = []
+        analyzed_count = 0
+        failed_batches = 0
 
-        try:
-            ai_results = analyze_findings(findings_to_analyze)
+        for start in range(0, len(all_findings), AI_BATCH_SIZE):
 
-            # Attach AI explanations to corresponding findings
-            for finding, analysis in zip(
-                findings_to_analyze,
-                ai_results
-            ):
-                finding["ai_analysis"] = analysis
+            batch = all_findings[
+                start:start + AI_BATCH_SIZE
+            ]
 
-            analyzed_count = len(ai_results)
+            try:
+                batch_results = analyze_findings(batch)
 
-            ai_analysis.update({
-                "status": "completed",
-                "analyzed_findings": analyzed_count,
-                "skipped_findings": (
-                    len(all_findings) - analyzed_count
-                ),
-                "results": ai_results
-            })
+                if len(batch_results) != len(batch):
+                    raise ValueError(
+                        "AI result count does not match batch size."
+                    )
 
-        except Exception:
-            ai_analysis.update({
-                "status": "failed",
-                "error": (
-                    "Gemini AI analysis failed. "
-                    "Scanner results are still available."
-                )
-            })
+                # Attach AI analysis to corresponding findings
+                for finding, analysis in zip(batch, batch_results):
+                    finding["ai_analysis"] = analysis
+
+                all_ai_results.extend(batch_results)
+                analyzed_count += len(batch_results)
+
+            except Exception:
+                failed_batches += 1
+
+        skipped_count = len(all_findings) - analyzed_count
+
+        if failed_batches == 0:
+            status = "completed"
+            error = None
+        elif analyzed_count > 0:
+            status = "partial"
+            error = (
+                "Some AI analysis batches failed. "
+                "Scanner results are still available."
+            )
+        else:
+            status = "failed"
+            error = (
+                "Gemini AI analysis failed. "
+                "Scanner results are still available."
+            )
+
+        ai_analysis.update({
+            "status": status,
+            "analyzed_findings": analyzed_count,
+            "skipped_findings": skipped_count,
+            "results": all_ai_results,
+            "error": error
+        })
 
     else:
         ai_analysis["status"] = "completed"
