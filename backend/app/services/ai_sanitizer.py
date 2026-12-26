@@ -21,12 +21,11 @@ REDACTION_PATTERNS = [
         "[REDACTED_PRIVATE_KEY]"
     ),
 
-    # Credential assignments
+    # Credential assignments, including names like POSTGRES_PASSWORD
     (
-        r"""(?i)\b(password|passwd|pwd|api_key|apikey|api_secret|secret_key|client_secret|access_token|auth_token)\b\s*[:=]\s*(['"])[^'"]{1,}(['"])""",
-        r"\1=\2[REDACTED]\3"
+        r"""(?i)\b([A-Z0-9_]*(?:PASSWORD|PASSWD|PWD|API_KEY|APIKEY|API_SECRET|SECRET_KEY|CLIENT_SECRET|ACCESS_TOKEN|AUTH_TOKEN))\b(\s*[:=]\s*)(['"])[^'"]{1,}\3""",
+        r"\1\2\3[REDACTED]\3"
     ),
-
     # Authorization bearer tokens
     (
         r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]+",

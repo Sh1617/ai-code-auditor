@@ -100,3 +100,11 @@ except ValueError:
 
 
 print("\nAll sanitizer tests passed!")
+
+
+from app.services.ai_sanitizer import redact_sensitive_data
+
+test_value = 'POSTGRES_PASSWORD = "mysecret123"'
+
+print("\nPostgreSQL password test:")
+print(redact_sensitive_data(test_value))
