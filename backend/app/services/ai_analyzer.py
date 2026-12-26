@@ -111,9 +111,11 @@ def validate_analysis(analysis, expected_count):
     return analysis
 
 
+
 def analyze_findings(findings):
     """
     Analyze sanitized scanner findings using Gemini.
+    Retry up to 3 times if the response is invalid.
     """
 
     if not findings:
@@ -138,7 +140,7 @@ IMPORTANT RULES:
 6. Never reproduce or request secret values.
 7. If information is insufficient, mention that clearly.
 8. Preserve the original scanner severity.
-9. Use only the following severity values:
+9. Use only these severity values:
    CRITICAL, HIGH, MEDIUM, LOW.
 10. Use only these confidence values:
     HIGH, MEDIUM, LOW, UNKNOWN.
@@ -160,42 +162,51 @@ Input findings:
 {json.dumps(safe_findings, indent=2)}
 """
 
-    # Request AI analysis
-    response = client.models.generate_content(
-        model=MODEL_NAME,
-        contents=prompt
-    )
+    MAX_ATTEMPTS = 3
+    last_error = None
 
-    # Parse Gemini response
-    analysis = parse_gemini_response(response.text)
+    for attempt in range(1, MAX_ATTEMPTS + 1):
 
-    # Validate AI response
-    analysis = validate_analysis(
-        analysis,
-        len(safe_findings)
-    )
+        try:
+            response = client.models.generate_content(
+                model=MODEL_NAME,
+                contents=prompt
+            )
 
-    # Preserve original scanner evidence
-    for original_finding, analysis_item in zip(
-        findings[:20],
-        analysis
-    ):
+            analysis = parse_gemini_response(response.text)
 
-        # Preserve original scanner severity
-        original_severity = str(
-            original_finding.get("severity", "LOW")
-        ).upper().strip()
+            analysis = validate_analysis(
+                analysis,
+                len(safe_findings)
+            )
 
-        if original_severity in VALID_SEVERITIES:
-            analysis_item["severity"] = original_severity
+            # Preserve original scanner evidence
+            for original_finding, analysis_item in zip(
+                findings[:20],
+                analysis
+            ):
 
-        # Preserve original scanner issue description
-        original_issue = original_finding.get("issue")
+                original_severity = str(
+                    original_finding.get("severity", "LOW")
+                ).upper().strip()
 
-        if original_issue:
-            analysis_item["issue"] = original_issue
+                if original_severity in VALID_SEVERITIES:
+                    analysis_item["severity"] = original_severity
 
-    # Sanitize Gemini output before returning it
-    analysis = sanitize_ai_response(analysis)
+                original_issue = original_finding.get("issue")
 
-    return analysis
+                if original_issue:
+                    analysis_item["issue"] = original_issue
+
+            # Sanitize Gemini output
+            return sanitize_ai_response(analysis)
+
+        except Exception as error:
+            last_error = error
+
+            if attempt == MAX_ATTEMPTS:
+                break
+
+    raise RuntimeError(
+        f"Gemini analysis failed after {MAX_ATTEMPTS} attempts."
+    ) from last_error
