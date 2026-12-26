@@ -1,0 +1,157 @@
+
+from fastapi import APIRouter, UploadFile, File, HTTPException
+from pathlib import Path
+from app.services.repository_parser import extract_repository_zip
+from app.scanners.static_analyzer import scan_static_analysis
+from app.scanners.code_quality_scanner import scan_code_quality
+from app.scanners.secret_scanner import scan_secrets
+from pathlib import Path
+from app.scanners.unified_scanner import run_unified_scan
+
+import tempfile
+import os
+
+router = APIRouter()
+
+MAX_UPLOAD_SIZE = 50 * 1024 * 1024
+
+@router.post("/upload-zip")
+async def upload_zip(file: UploadFile = File(...)):
+
+    if not file.filename or not file.filename.lower().endswith(".zip"):
+        raise HTTPException(400, "Please upload a ZIP file")
+
+    temp_path = None
+
+    try:
+        with tempfile.NamedTemporaryFile(
+            suffix=".zip", delete=False
+        ) as temp:
+            temp_path = Path(temp.name)
+            size = 0
+
+            while chunk := await file.read(1024 * 1024):
+                size += len(chunk)
+
+                if size > MAX_UPLOAD_SIZE:
+                    raise HTTPException(413, "ZIP exceeds 50 MB")
+
+                temp.write(chunk)
+
+        result = extract_repository_zip(temp_path)
+
+        return {
+            "message": "Repository uploaded successfully",
+            **result
+        }
+
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise HTTPException(400, str(error))
+    finally:
+        await file.close()
+        if temp_path and temp_path.exists():
+            temp_path.unlink()
+
+
+
+@router.get("/scan-secrets/{repository_id}")
+def scan_repository_secrets(repository_id: str):
+
+    import re
+
+    if not re.fullmatch(r"[a-f0-9-]{36}", repository_id):
+        raise HTTPException(400, "Invalid repository ID")
+
+    upload_root = Path("uploads").resolve()
+    repository_path = (upload_root / repository_id).resolve()
+
+    if not repository_path.is_relative_to(upload_root):
+        raise HTTPException(400, "Invalid repository path")
+
+    if not repository_path.is_dir():
+        raise HTTPException(404, "Repository not found")
+
+    try:
+        result = scan_secrets(str(repository_path))
+        return result
+
+    except ValueError as error:
+        raise HTTPException(400, str(error))
+
+
+
+@router.get("/scan-static/{repository_id}")
+def scan_repository_static(repository_id: str):
+
+    import re
+
+    if not re.fullmatch(r"[a-f0-9-]{36}", repository_id):
+        raise HTTPException(400, "Invalid repository ID")
+
+    upload_root = Path("uploads").resolve()
+    repository_path = (upload_root / repository_id).resolve()
+
+    if not repository_path.is_relative_to(upload_root):
+        raise HTTPException(400, "Invalid repository path")
+
+    if not repository_path.is_dir():
+        raise HTTPException(404, "Repository not found")
+
+    try:
+        return scan_static_analysis(str(repository_path))
+
+    except ValueError as error:
+        raise HTTPException(400, str(error))
+
+
+
+
+@router.get("/scan-quality/{repository_id}")
+def scan_repository_quality(repository_id: str):
+
+    import re
+
+    if not re.fullmatch(r"[a-f0-9-]{36}", repository_id):
+        raise HTTPException(400, "Invalid repository ID")
+
+    upload_root = Path("uploads").resolve()
+    repository_path = (upload_root / repository_id).resolve()
+
+    if not repository_path.is_relative_to(upload_root):
+        raise HTTPException(400, "Invalid repository path")
+
+    if not repository_path.is_dir():
+        raise HTTPException(404, "Repository not found")
+
+    try:
+        return scan_code_quality(str(repository_path))
+
+    except ValueError as error:
+        raise HTTPException(400, str(error))
+
+
+
+@router.get("/scan-all/{repository_id}")
+def scan_entire_repository(repository_id: str):
+
+    import re
+
+    if not re.fullmatch(r"[a-f0-9-]{36}", repository_id):
+        raise HTTPException(400, "Invalid repository ID")
+
+    upload_root = Path("uploads").resolve()
+    repository_path = (upload_root / repository_id).resolve()
+
+    if not repository_path.is_relative_to(upload_root):
+        raise HTTPException(400, "Invalid repository path")
+
+    if not repository_path.is_dir():
+        raise HTTPException(404, "Repository not found")
+
+    try:
+        return run_unified_scan(str(repository_path))
+
+    except ValueError as error:
+        raise HTTPException(400, str(error))
