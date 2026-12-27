@@ -140,6 +140,33 @@ function App() {
     }
   }
 
+  async function loadPreviousScan(repositoryId, scanId) {
+    setError('')
+    setMessage('Loading previous scan...')
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/repository/scan-details/${scanId}`
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Could not load scan details')
+      }
+
+      setScanResults((previous) => ({
+        ...previous,
+        [repositoryId]: data,
+      }))
+
+      setMessage('Previous scan details loaded successfully!')
+    } catch (err) {
+      setError(err.message)
+      setMessage('')
+    }
+  }
+
   useEffect(() => {
     loadRepositories()
   }, [])
@@ -280,6 +307,7 @@ function App() {
                             </h4>
 
                             <p>Status: {scan.status}</p>
+
                             <p>Total Findings: {scan.total_findings}</p>
 
                             <p>
@@ -296,11 +324,24 @@ function App() {
                             <p className="history-id">
                               Scan ID: {scan.scan_id}
                             </p>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                loadPreviousScan(
+                                  repo.repository_id,
+                                  scan.scan_id
+                                )
+                              }
+                            >
+                              View Details
+                            </button>
                           </div>
                         ))
                       )}
                     </div>
                   )}
+
                   <button
                     type="button"
                     onClick={() => startScan(repo.repository_id)}
