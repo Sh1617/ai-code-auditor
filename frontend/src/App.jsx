@@ -165,9 +165,19 @@ function App() {
         throw new Error(data.detail || 'Could not load scan details')
       }
 
+      // Normalize saved scan data for the Scan Results page.
+      const previousScan = {
+        ...data,
+        findings: data.findings || data.results?.findings || [],
+        total_findings:
+          data.total_findings ?? data.results?.total_findings ?? 0,
+        severity_summary:
+          data.severity_summary || data.results?.severity_summary || {},
+      }
+
       setScanResults((previous) => ({
         ...previous,
-        [repositoryId]: data,
+        [repositoryId]: previousScan,
       }))
 
       setMessage('Previous scan details loaded successfully!')
