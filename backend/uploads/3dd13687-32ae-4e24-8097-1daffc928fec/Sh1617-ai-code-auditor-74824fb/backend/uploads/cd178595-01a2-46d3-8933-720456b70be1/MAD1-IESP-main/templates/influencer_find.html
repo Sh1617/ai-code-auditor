@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Influencer Find </title>
+    <link rel="stylesheet" href="/static/dashboard.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+</head>
+<body>
+    <div id="main">
+        <div id="canvas">
+            <nav class="navbar navbar-expand-lg navbar-light bg-light">
+                <div class="container-fluid">
+                  <a class="navbar-brand" href="#">Influencer Dashboard</a>
+                  
+                  <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                      <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="/influencer_profile?id={{ user.influencer_id }}">Profile</a>
+                    </li>
+                    <li class="nav-item">
+                      <button type="button" class="btn btn-info" aria-current="page" href="#">Find</button>
+                  </li>
+                      <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" href="/userlogin">Logout</a>
+                      </li> 
+                      <li class="nav-item">
+                        <a class="nav-link active" aria-current="page" >{{ user.username }}</a>
+                    </li>
+                                      
+                    </ul>
+                    
+                  </div>
+                </div>
+                
+
+                <form class="d-flex mb-3" role="search" action="{{ url_for('influencer_find') }}" method="get">
+                  <input type="hidden" name="id" value="{{ user.influencer_id }}">
+                  <input class="form-control me-2" type="search" placeholder="Search Name" aria-label="Search" name="search">
+                  <input class="form-control me-2" type="number" placeholder="Min Budget" aria-label="Min Budget" name="min_budget">
+                  <input class="form-control me-2" type="number" placeholder="Max Budget" aria-label="Max Budget" name="max_budget">
+                  <button class="btn btn-outline-success" type="submit">Search</button>
+              </form>
+  
+              
+                
+            </nav>   
+            <h5>CAMPAIGNS</h5>
+            {% if campaigns|length ==0 %}
+                  <h2>You do not have any campaigns.</h2>
+            {% else %}
+            <table class="table">
+              <thead>
+              <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Details</th>
+                  <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+
+              {% for campaign in campaigns %}
+              <tr>
+                  <td>{{ campaign.campaign_id }}</td>
+                  <td>{{ campaign.name }}</td>
+                  <td>
+                      <a href="{{ url_for('camp_details', id=campaign.campaign_id, user_id=user.influencer_id) }}" class="btn btn-primary">View</a>
+                      
+                  </td>
+                  <td>
+                    <form action="{{ url_for('ad_request') }}" method="post" style="display:inline;">
+                      <input type="hidden" name="campaign_id" value="{{ campaign.campaign_id }}">
+                      <input type="hidden" name="influencer_id" value="{{ influencer_id }}">
+                      <a href="{{ url_for('inf_req', id=campaign.campaign_id, user_id=user.influencer_id) }}" class="btn btn-primary">Request</a>
+                  </form>
+                  </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% endif %}
+           
+                
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

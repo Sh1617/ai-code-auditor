@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Ad Request </title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+</head>
+<body>
+    <div id="main">
+        <div id="canvas">
+            <nav class="navbar navbar-expand-lg navbar-light bg-light">
+                <div class="container-fluid">
+                  <a class="navbar-brand" href="#">Request</a>
+                  
+                  <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                      
+                    <span>{{ user.username }}</span>
+                  </div>
+                </div>
+            </nav>
+            <form method="post" action="{{ url_for('ad_request', user_id=user.influencer_id, campaign_id=campaign.campaign_id) }}">
+              <input type="hidden" name="user_id" value="{{ user.influencer_id }}">
+              <input type="hidden" name="campaign_id" value="{{ campaign.campaign_id }}">
+              <input type="hidden" name="sponsor_id" value="{{ sponsor_id }}"> 
+              <label for="influencer_name">Influencer Name:</label>
+              <input type="text" id="influencer_name" name="influencer_name" required>
+              <label for="campaign_name">Campaign Name:</label>
+              <input type="text" id="campaign_name" name="campaign_name" required>
+              <label for="sponsor_name">Sponsor Name:</label>
+              <input type="text" id="sponsor_name" name="sponsor_name" required>
+              <label for="messages">Messages:</label>
+              <textarea id="messages" name="messages" required></textarea>
+              <label for="requirements">Requirements:</label>
+              <textarea id="requirements" name="requirements" required></textarea>
+              <label for="payment">Payment:</label>
+              <input type="number" id="payment" name="payment" required>
+              <button type="submit">Send Request</button>
+          </form>
+    </div>
+  </div>
+
+</body>
+</html>
+
+

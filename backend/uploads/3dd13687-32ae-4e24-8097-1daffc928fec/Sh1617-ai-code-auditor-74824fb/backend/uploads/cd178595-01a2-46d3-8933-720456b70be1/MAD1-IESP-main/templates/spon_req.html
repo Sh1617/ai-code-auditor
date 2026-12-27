@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Sponsor Request</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+    
+</head>
+<body>
+    <div id="main">
+        <div id="canvas">
+            <div id="trans-area">
+                <h2 class="headings">send request</h2>
+                <p>Welcome, {{ user.username }}</p>
+                <h1>Influencer Name:{{influencers.username}}</h1> 
+                <form class="row g-3 p-2" action="{{ url_for('spon_req', user_id=user.sponsor_id,influencer_id=influencers.influencer_id) }}" method="post">
+
+                    <div class="mb-3">
+                        <label for="campaign_id" class="form-label"></label>
+                        <select class="form-control" id="campaign_id" name="campaign_id" required>
+                            <option value="">Select a campaign</option>
+                            {% for campaign in campaigns %}
+                                <option value="{{ campaign.campaign_id }}">{{ campaign.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Messages:</label>
+                        <input type="text" class="form-control" id="messages" name="messages">
+                    </div>
+                    <div class="date mb-3">
+                        <label for="start_date" class="form-label">Requirements:</label>
+                        <input class="form-control" list="source-date" id="requirements" name="requirements">
+                        
+                    </div>
+                    <div class="mb-3">
+                        <label for="budget" class="form-label">Payment:</label>
+                        <textarea class="form-control" id="payment" name="payment" rows="1"></textarea>
+                    </div>  
+                    <input type="hidden" name="influencer_id" value="{{ influencers.influencer_id }}">
+                    <input type="hidden" name="sponsor_id" value="{{ user.sponsor_id }}">  
+                    
+                    <div id="create-btn">
+                        <input type="submit" class="btn btn-primary mb-3" value="request">
+                    </div>
+                
+                </form>
+                
+            </div>
+        </div>
+    </div>
+</body>
+</html>

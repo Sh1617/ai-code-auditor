@@ -1,3 +1,4 @@
+import { useState } from 'react'
 
 function ScanResults({
   repositories,
@@ -8,6 +9,8 @@ function ScanResults({
     selectedRepositoryId || repositories[0]?.repository_id
 
   const scan = scanResults[repositoryId]
+  const [level, setLevel] = useState('ALL')
+  const shown = (scan?.findings || []).filter((f) => level === 'ALL' || f.severity?.toUpperCase() === level)
 
   return (
     <div className="page-content">
@@ -39,9 +42,12 @@ function ScanResults({
 
           <div className="content-card">
             <h2>Analysis Findings</h2>
+            <select aria-label="Filter by severity" value={level} onChange={(e) => setLevel(e.target.value)}>
+              {['ALL', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'ERROR', 'WARNING', 'INFO'].map((l) => <option key={l}>{l}</option>)}
+            </select>
 
-            {scan.findings?.length ? (
-              scan.findings.map((finding, index) => (
+            {shown.length ? (
+              shown.map((finding, index) => (
                 <div className="finding-card" key={index}>
                   <div className="finding-header">
                     <h3>{finding.issue}</h3>
@@ -51,7 +57,7 @@ function ScanResults({
                     </span>
                   </div>
 
-                  <p>{finding.description}</p>
+                  <p>{finding.description || finding.recommendation}</p>
 
                   <p>
                     File: {finding.file} | Line: {finding.line ?? 'N/A'}

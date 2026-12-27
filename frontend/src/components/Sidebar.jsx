@@ -1,45 +1,18 @@
-
 import { NavLink } from 'react-router-dom'
 
-function Sidebar() {
-  const menuItems = [
-    { path: '/', label: 'Overview', icon: 'OV' },
-    { path: '/repositories', label: 'Repositories', icon: 'RE' },
-    { path: '/scan-results', label: 'Scan Results', icon: 'SR' },
-    { path: '/scan-history', label: 'Scan History', icon: 'SH' },
-    { path: '/settings', label: 'Settings', icon: 'ST' },
-  ]
+const items = [['/', 'Overview'], ['/new-scan', 'New Scan'], ['/repositories', 'Repositories'],
+  ['/scan-results', 'Scan Results'], ['/scan-history', 'Scan History'], ['/settings', 'Settings']]
 
+export default function Sidebar() {
   return (
     <aside className="sidebar">
-      <div className="sidebar-brand">
-        <span className="brand-icon">CA</span>
-        <span>CodeAuditor</span>
-      </div>
-
-      <p className="sidebar-label">MAIN MENU</p>
-
+      <div className="sidebar-brand">Code<span>Auditor</span></div>
       <nav className="sidebar-nav">
-        {menuItems.map((item) => (
-          <NavLink
-            key={item.path}
-            to={item.path}
-            end={item.path === '/'}
-            className={({ isActive }) =>
-              isActive ? 'nav-link active' : 'nav-link'
-            }
-          >
-            <span className="nav-icon">{item.icon}</span>
-            <span>{item.label}</span>
-          </NavLink>
+        {items.map(([path, label]) => (
+          <NavLink key={path} to={path} end={path === '/'} className="nav-link">{label}</NavLink>
         ))}
       </nav>
-
-      <div className="sidebar-footer">
-        AI-Powered Code Analysis
-      </div>
+      <div className="sidebar-footer">AI-powered code analysis</div>
     </aside>
   )
 }
-
-export default Sidebar

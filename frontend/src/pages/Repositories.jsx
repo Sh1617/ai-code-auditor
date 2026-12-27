@@ -1,5 +1,4 @@
-
-import { useState } from 'react'
+import { Link } from 'react-router-dom'
 
 function Repositories({
   repositories,
@@ -7,48 +6,15 @@ function Repositories({
   scanningId,
   historyLoadingId,
   scanHistory,
-  onUpload,
   onRefresh,
   onStartScan,
   onLoadHistory,
 }) {
-  const [file, setFile] = useState(null)
-  const [uploading, setUploading] = useState(false)
-
-  async function handleUpload(event) {
-    setUploading(true)
-
-    try {
-      await onUpload(event, file)
-      setFile(null)
-      event.target.reset()
-    } finally {
-      setUploading(false)
-    }
-  }
-
   return (
     <div className="page-content">
       <div className="page-heading">
         <h1>Repositories</h1>
         <p>Upload and manage your code repositories.</p>
-      </div>
-
-      <div className="content-card">
-        <h2>Upload Repository</h2>
-        <p>Select a ZIP file containing your project.</p>
-
-        <form onSubmit={handleUpload}>
-          <input
-            type="file"
-            accept=".zip,application/zip"
-            onChange={(event) => setFile(event.target.files[0])}
-          />
-
-          <button type="submit" disabled={uploading || !file}>
-            {uploading ? 'Uploading...' : 'Upload Repository'}
-          </button>
-        </form>
       </div>
 
       <div className="content-card">
@@ -80,7 +46,7 @@ function Repositories({
               >
                 <h3>Repository</h3>
 
-                <p>ID: {repo.repository_id}</p>
+                <p><Link to={`/repositories/${repo.repository_id}`}>{repo.repository_id}</Link></p>
                 <p>{repo.total_files} files</p>
 
                 <p>

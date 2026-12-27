@@ -1,5 +1,7 @@
-
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
+from sqlalchemy.orm import Session
+from app.database.database import get_db
+from app.models.repository import Repository
 from pydantic import BaseModel
 from urllib.parse import urlparse
 from pathlib import Path
@@ -16,7 +18,7 @@ class GitHubRequest(BaseModel):
     url: str
 
 @router.post("/import-github")
-def import_github(data: GitHubRequest):
+def import_github(data: GitHubRequest, db: Session = Depends(get_db)):
 
     parsed = urlparse(data.url)
 
@@ -81,6 +83,14 @@ def import_github(data: GitHubRequest):
                     temp.write(chunk)
 
         result = extract_repository_zip(temp_path)
+
+        db.add(Repository(
+            repository_id=result["repository_id"],
+            repository_path=result["repository_path"],
+            total_files=result["total_files"],
+            files=result["files"]
+        ))
+        db.commit()
 
         return {
             "message": "GitHub repository imported successfully",

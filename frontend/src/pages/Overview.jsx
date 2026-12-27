@@ -1,61 +1,38 @@
+import { Link } from 'react-router-dom'
 
-function Overview({ repositories, scanResults, scanHistory }) {
-  const totalRepositories = repositories.length
-
-  const totalScans = Object.values(scanHistory).reduce(
-    (total, history) => total + history.length,
-    0
-  )
-
-  let totalFindings = 0
-  let criticalIssues = 0
-
-  repositories.forEach((repo) => {
-    const repositoryId = repo.repository_id
-    const history = scanHistory[repositoryId] || []
-    const currentScan = scanResults[repositoryId]
-
-    if (currentScan) {
-      totalFindings += currentScan.total_findings || 0
-      criticalIssues += currentScan.severity_summary?.CRITICAL || 0
-    } else if (history.length > 0) {
-      const latestScan = history[0]
-
-      totalFindings += latestScan.total_findings || 0
-      criticalIssues += latestScan.severity_summary?.CRITICAL || 0
-    }
-  })
+export default function Overview({ repositories, scanResults, scanHistory }) {
+  const latest = repositories
+    .map((r) => scanResults[r.repository_id] || scanHistory[r.repository_id]?.[0])
+    .filter(Boolean)
+  const sum = (fn) => latest.reduce((t, s) => t + (fn(s) || 0), 0)
+  const stats = [
+    ['Repositories', repositories.length],
+    ['Total scans', Object.values(scanHistory).reduce((t, h) => t + h.length, 0)],
+    ['Open findings', sum((s) => s.total_findings)],
+    ['Critical issues', sum((s) => s.severity_summary?.CRITICAL)],
+  ]
 
   return (
-    <div className="page-content">
-      <div className="page-heading">
-        <h1>Overview</h1>
-        <p>Welcome to your AI Code Auditor dashboard.</p>
+    <div>
+      <div className="page-heading section-heading">
+        <div><h1>Overview</h1><p>Latest results across your repositories.</p></div>
+        <Link className="btn" to="/new-scan">New scan</Link>
       </div>
-
       <div className="stats-grid">
-        <div className="stat-card">
-          <h3>Total Repositories</h3>
-          <p>{totalRepositories}</p>
-        </div>
-
-        <div className="stat-card">
-          <h3>Total Scans</h3>
-          <p>{totalScans}</p>
-        </div>
-
-        <div className="stat-card">
-          <h3>Total Findings</h3>
-          <p>{totalFindings}</p>
-        </div>
-
-        <div className="stat-card">
-          <h3>Critical Issues</h3>
-          <p>{criticalIssues}</p>
-        </div>
+        {stats.map(([label, value]) => (
+          <div className="stat-card" key={label}><h3>{label}</h3><p>{value}</p></div>
+        ))}
+      </div>
+      <div className="content-card">
+        <h2>Recent repositories</h2>
+        {repositories.length === 0 && <p>No repositories yet. Start a new scan to add one.</p>}
+        {repositories.slice(0, 5).map((r) => (
+          <div className="setting-item" key={r.repository_id}>
+            <Link to={`/repositories/${r.repository_id}`}>{r.repository_id}</Link>
+            <span className="muted">{r.total_files} files</span>
+          </div>
+        ))}
       </div>
     </div>
   )
 }
-
-export default Overview
