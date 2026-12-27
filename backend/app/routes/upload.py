@@ -277,3 +277,51 @@ def get_repository_details(
             if repository.created_at else None
         )
     }
+
+
+@router.get("/scan-history/{repository_id}")
+def get_scan_history(
+    repository_id: str,
+    db: Session = Depends(get_db)
+):
+    import re
+
+    if not re.fullmatch(r"[a-f0-9-]{36}", repository_id):
+        raise HTTPException(400, "Invalid repository ID")
+
+    # Check whether the repository exists
+    repository = (
+        db.query(Repository)
+        .filter(Repository.repository_id == repository_id)
+        .first()
+    )
+
+    if not repository:
+        raise HTTPException(404, "Repository not found")
+
+    # Fetch scan history, newest first
+    scans = (
+        db.query(Scan)
+        .filter(Scan.repository_id == repository_id)
+        .order_by(Scan.created_at.desc())
+        .all()
+    )
+
+    return {
+        "repository_id": repository_id,
+        "total_scans": len(scans),
+        "scan_history": [
+            {
+                "scan_id": scan.scan_id,
+                "scan_type": scan.scan_type,
+                "status": scan.status,
+                "total_findings": scan.total_findings,
+                "severity_summary": scan.severity_summary,
+                "created_at": (
+                    scan.created_at.isoformat()
+                    if scan.created_at else None
+                )
+            }
+            for scan in scans
+        ]
+    }
