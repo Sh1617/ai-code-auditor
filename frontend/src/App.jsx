@@ -236,10 +236,53 @@ function App() {
                   </button>
 
                   {scanResults[repo.repository_id] && (
-                    <p>
-                      Findings:{' '}
-                      {scanResults[repo.repository_id].total_findings}
-                    </p>
+                    <div className="scan-results">
+                      <h3>
+                        Scan Results: {scanResults[repo.repository_id].total_findings} Findings
+                      </h3>
+
+                      {scanResults[repo.repository_id].findings?.map((finding, index) => (
+                        <div className="finding-card" key={index}>
+                          <div className="finding-header">
+                            <h4>{finding.issue}</h4>
+
+                            <span className={`severity ${finding.severity?.toLowerCase()}`}>
+                              {finding.severity}
+                            </span>
+                          </div>
+
+                          <p className="finding-description">
+                            {finding.description}
+                          </p>
+
+                          <p className="finding-location">
+                            File: {finding.file} | Line: {finding.line ?? 'N/A'}
+                          </p>
+
+                          {finding.ai_analysis && (
+                            <div className="ai-details">
+                              <h5>AI Explanation</h5>
+                              <p>{finding.ai_analysis.explanation}</p>
+
+                              <h5>Impact</h5>
+                              <p>{finding.ai_analysis.impact}</p>
+
+                              <h5>Suggested Fix</h5>
+                              <p>{finding.ai_analysis.suggested_fix}</p>
+
+                              {finding.ai_analysis.code_example && (
+                                <>
+                                  <h5>Code Example</h5>
+                                  <pre>
+                                    <code>{finding.ai_analysis.code_example}</code>
+                                  </pre>
+                                </>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
               </article>
