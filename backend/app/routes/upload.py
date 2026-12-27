@@ -8,6 +8,14 @@ from app.scanners.secret_scanner import scan_secrets
 from pathlib import Path
 from app.scanners.unified_scanner import run_unified_scan
 
+from fastapi import Depends
+from sqlalchemy.orm import Session
+
+from app.database.database import get_db
+from app.models.repository import Repository
+
+import shutil
+
 import tempfile
 import os
 
@@ -16,7 +24,10 @@ router = APIRouter()
 MAX_UPLOAD_SIZE = 50 * 1024 * 1024
 
 @router.post("/upload-zip")
-async def upload_zip(file: UploadFile = File(...)):
+async def upload_zip(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db)
+):
 
     if not file.filename or not file.filename.lower().endswith(".zip"):
         raise HTTPException(400, "Please upload a ZIP file")
@@ -39,6 +50,32 @@ async def upload_zip(file: UploadFile = File(...)):
                 temp.write(chunk)
 
         result = extract_repository_zip(temp_path)
+
+        # Save repository metadata in PostgreSQL
+        repository = Repository(
+            repository_id=result["repository_id"],
+            repository_path=result["repository_path"],
+            total_files=result["total_files"],
+            files=result["files"]
+        )
+
+        try:
+            db.add(repository)
+            db.commit()
+            db.refresh(repository)
+
+        except Exception as error:
+            db.rollback()
+
+            shutil.rmtree(
+                result["repository_path"],
+                ignore_errors=True
+            )
+
+            raise HTTPException(
+                500,
+                "Failed to save repository metadata"
+            ) from error
 
         return {
             "message": "Repository uploaded successfully",
