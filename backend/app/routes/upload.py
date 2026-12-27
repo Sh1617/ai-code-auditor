@@ -217,3 +217,32 @@ def get_repositories(db: Session = Depends(get_db)):
             for repo in repositories
         ]
     }
+
+
+@router.get("/repository/{repository_id}")
+def get_repository_details(
+    repository_id: str,
+    db: Session = Depends(get_db)
+):
+    repository = (
+        db.query(Repository)
+        .filter(Repository.repository_id == repository_id)
+        .first()
+    )
+
+    if not repository:
+        raise HTTPException(
+            status_code=404,
+            detail="Repository not found"
+        )
+
+    return {
+        "repository_id": repository.repository_id,
+        "repository_path": repository.repository_path,
+        "total_files": repository.total_files,
+        "files": repository.files,
+        "created_at": (
+            repository.created_at.isoformat()
+            if repository.created_at else None
+        )
+    }
