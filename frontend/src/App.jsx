@@ -9,6 +9,8 @@ function App() {
   const [repositories, setRepositories] = useState([])
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [scanningId, setScanningId] = useState(null)
+  const [scanResults, setScanResults] = useState({})
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
@@ -81,6 +83,35 @@ function App() {
     }
   }
 
+  async function startScan(repositoryId) {
+    setScanningId(repositoryId)
+    setError('')
+    setMessage('')
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/repository/scan-all/${repositoryId}`
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Scan failed')
+      }
+
+      setScanResults((previous) => ({
+        ...previous,
+        [repositoryId]: data,
+      }))
+
+      setMessage('Repository scan completed successfully!')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setScanningId(null)
+    }
+  }
+
   useEffect(() => {
     loadRepositories()
   }, [])
@@ -101,7 +132,9 @@ function App() {
 
       <section className="hero-section">
         <p className="eyebrow">AI-POWERED CODE ANALYSIS</p>
+
         <h1>Find issues before they find you.</h1>
+
         <p className="hero-description">
           Upload your code repository and let AI analyze security
           vulnerabilities, bugs, and code quality issues.
@@ -110,6 +143,7 @@ function App() {
 
       <section className="upload-section">
         <h2>Upload Repository</h2>
+
         <p>Select a ZIP file containing your project.</p>
 
         <form onSubmit={uploadRepository}>
@@ -138,6 +172,7 @@ function App() {
         </form>
 
         {message && <p className="success-message">{message}</p>}
+
         {error && <p className="error-message">{error}</p>}
       </section>
 
@@ -159,7 +194,9 @@ function App() {
         </div>
 
         {loading ? (
-          <p className="empty-message">Loading repositories...</p>
+          <p className="empty-message">
+            Loading repositories...
+          </p>
         ) : repositories.length === 0 ? (
           <p className="empty-message">
             No repositories uploaded yet.
@@ -173,9 +210,11 @@ function App() {
               >
                 <div>
                   <h3>Repository</h3>
+
                   <p>
                     ID: {repo.repository_id}
                   </p>
+
                   <span>{repo.total_files} files</span>
                 </div>
 
@@ -184,6 +223,25 @@ function App() {
                     ? new Date(repo.created_at).toLocaleString()
                     : 'Date unavailable'}
                 </time>
+
+                <div className="repository-actions">
+                  <button
+                    type="button"
+                    onClick={() => startScan(repo.repository_id)}
+                    disabled={scanningId !== null}
+                  >
+                    {scanningId === repo.repository_id
+                      ? 'Scanning...'
+                      : 'Start Scan'}
+                  </button>
+
+                  {scanResults[repo.repository_id] && (
+                    <p>
+                      Findings:{' '}
+                      {scanResults[repo.repository_id].total_findings}
+                    </p>
+                  )}
+                </div>
               </article>
             ))}
           </div>
