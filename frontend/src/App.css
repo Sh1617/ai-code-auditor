@@ -424,3 +424,50 @@ button:disabled {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.history-button {
+  background: #312e81;
+  color: #e0e7ff;
+  border: 1px solid #6366f1;
+}
+
+.history-button:hover {
+  background: #4338ca;
+}
+
+.scan-history {
+  width: 100%;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid #293449;
+}
+
+.scan-history h3 {
+  color: #a5b4fc;
+  margin-bottom: 15px;
+}
+
+.history-card {
+  padding: 16px;
+  margin-bottom: 12px;
+  background: #0c1423;
+  border: 1px solid #293449;
+  border-radius: 10px;
+}
+
+.history-card h4 {
+  color: #c4b5fd;
+  margin-top: 0;
+}
+
+.history-card p {
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.history-id {
+  color: #818cf8 !important;
+  font-size: 11px !important;
+}

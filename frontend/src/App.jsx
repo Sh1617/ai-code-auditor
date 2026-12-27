@@ -11,6 +11,8 @@ function App() {
   const [uploading, setUploading] = useState(false)
   const [scanningId, setScanningId] = useState(null)
   const [scanResults, setScanResults] = useState({})
+  const [scanHistory, setScanHistory] = useState({})
+  const [historyLoadingId, setHistoryLoadingId] = useState(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
@@ -109,6 +111,32 @@ function App() {
       setError(err.message)
     } finally {
       setScanningId(null)
+    }
+  }
+
+  async function loadScanHistory(repositoryId) {
+    setHistoryLoadingId(repositoryId)
+    setError('')
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/repository/scan-history/${repositoryId}`
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || 'Could not load scan history')
+      }
+
+      setScanHistory((previous) => ({
+        ...previous,
+        [repositoryId]: data.scan_history || [],
+      }))
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setHistoryLoadingId(null)
     }
   }
 
@@ -225,6 +253,54 @@ function App() {
                 </time>
 
                 <div className="repository-actions">
+                  <button
+                    type="button"
+                    className="history-button"
+                    onClick={() => loadScanHistory(repo.repository_id)}
+                    disabled={historyLoadingId === repo.repository_id}
+                  >
+                    {historyLoadingId === repo.repository_id
+                      ? 'Loading History...'
+                      : 'View Scan History'}
+                  </button>
+
+                  {scanHistory[repo.repository_id] && (
+                    <div className="scan-history">
+                      <h3>
+                        Scan History ({scanHistory[repo.repository_id].length})
+                      </h3>
+
+                      {scanHistory[repo.repository_id].length === 0 ? (
+                        <p>No previous scans found.</p>
+                      ) : (
+                        scanHistory[repo.repository_id].map((scan) => (
+                          <div className="history-card" key={scan.scan_id}>
+                            <h4>
+                              {scan.scan_type.toUpperCase()} Scan
+                            </h4>
+
+                            <p>Status: {scan.status}</p>
+                            <p>Total Findings: {scan.total_findings}</p>
+
+                            <p>
+                              Critical: {scan.severity_summary?.CRITICAL ?? 0} |
+                              High: {scan.severity_summary?.HIGH ?? 0} |
+                              Medium: {scan.severity_summary?.MEDIUM ?? 0} |
+                              Low: {scan.severity_summary?.LOW ?? 0}
+                            </p>
+
+                            <p>
+                              Date: {new Date(scan.created_at).toLocaleString()}
+                            </p>
+
+                            <p className="history-id">
+                              Scan ID: {scan.scan_id}
+                            </p>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
                   <button
                     type="button"
                     onClick={() => startScan(repo.repository_id)}
