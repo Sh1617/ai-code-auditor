@@ -1,9 +1,11 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 
-const items = [['/', 'Overview'], ['/new-scan', 'New Scan'], ['/repositories', 'Repositories'],
+const items = [['/', 'Home'], ['/overview', 'Overview'], ['/new-scan', 'New Scan'], ['/repositories', 'Repositories'],
   ['/scan-results', 'Scan Results'], ['/scan-history', 'Scan History'], ['/settings', 'Settings']]
 
 export default function Sidebar() {
+  if (useLocation().pathname === '/') return null
+
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">Code<span>Auditor</span></div>

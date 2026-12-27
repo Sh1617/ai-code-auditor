@@ -12,6 +12,7 @@ import ScanResults from './pages/ScanResults'
 import ScanHistory from './pages/ScanHistory'
 import Settings from './pages/Settings'
 
+import Home from './pages/Home'
 import NewScan from './pages/NewScan'
 import RepositoryDetails from './pages/RepositoryDetails'
 import NotFound from './pages/NotFound'
@@ -218,7 +219,7 @@ function App() {
 
           <Routes>
             <Route
-              path="/"
+              path="/overview"
               element={
                 <Overview
                   repositories={repositories}
@@ -268,6 +269,7 @@ function App() {
               }
             />
 
+            <Route path="/" element={<Home />} />
             <Route path="/new-scan" element={<NewScan apiUrl={API_URL} onUpload={uploadRepository} onRefresh={loadRepositories} />} />
             <Route path="/repositories/:id" element={<RepositoryDetails apiUrl={API_URL} scanningId={scanningId} onStartScan={startScan} />} />
             <Route path="*" element={<NotFound />} />
