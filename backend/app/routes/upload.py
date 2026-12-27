@@ -192,3 +192,28 @@ def scan_entire_repository(repository_id: str):
 
     except ValueError as error:
         raise HTTPException(400, str(error))
+
+
+@router.get("/repositories")
+def get_repositories(db: Session = Depends(get_db)):
+
+    repositories = (
+        db.query(Repository)
+        .order_by(Repository.created_at.desc())
+        .all()
+    )
+
+    return {
+        "total_repositories": len(repositories),
+        "repositories": [
+            {
+                "repository_id": repo.repository_id,
+                "total_files": repo.total_files,
+                "created_at": (
+                    repo.created_at.isoformat()
+                    if repo.created_at else None
+                )
+            }
+            for repo in repositories
+        ]
+    }
