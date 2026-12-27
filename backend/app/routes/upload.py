@@ -1,4 +1,4 @@
-
+from app.models.scan import Scan
 from fastapi import APIRouter, UploadFile, File, HTTPException
 from pathlib import Path
 from app.services.repository_parser import extract_repository_zip
@@ -171,7 +171,10 @@ def scan_repository_quality(repository_id: str):
 
 
 @router.get("/scan-all/{repository_id}")
-def scan_entire_repository(repository_id: str):
+def scan_entire_repository(
+    repository_id: str,
+    db: Session = Depends(get_db)
+):
 
     import re
 
@@ -188,11 +191,39 @@ def scan_entire_repository(repository_id: str):
         raise HTTPException(404, "Repository not found")
 
     try:
-        return run_unified_scan(str(repository_path))
+        # Run the existing unified scanner
+        result = run_unified_scan(str(repository_path))
+
+        # Save scan results in PostgreSQL
+        scan_record = Scan(
+            repository_id=repository_id,
+            scan_type="full",
+            status="completed",
+            total_findings=result.get("total_findings", 0),
+            severity_summary=result.get("severity_summary", {}),
+            results=result
+        )
+
+        try:
+            db.add(scan_record)
+            db.commit()
+            db.refresh(scan_record)
+
+        except Exception as error:
+            db.rollback()
+            raise HTTPException(
+                500,
+                "Scan completed but failed to save scan history"
+            ) from error
+
+        return {
+            **result,
+            "scan_id": scan_record.scan_id,
+            "scan_saved": True
+        }
 
     except ValueError as error:
         raise HTTPException(400, str(error))
-
 
 @router.get("/repositories")
 def get_repositories(db: Session = Depends(get_db)):
