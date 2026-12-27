@@ -325,3 +325,37 @@ def get_scan_history(
             for scan in scans
         ]
     }
+
+
+@router.get("/scan-details/{scan_id}")
+def get_scan_details(
+    scan_id: str,
+    db: Session = Depends(get_db)
+):
+    import re
+
+    if not re.fullmatch(r"[a-f0-9-]{36}", scan_id):
+        raise HTTPException(400, "Invalid scan ID")
+
+    scan = (
+        db.query(Scan)
+        .filter(Scan.scan_id == scan_id)
+        .first()
+    )
+
+    if not scan:
+        raise HTTPException(404, "Scan not found")
+
+    return {
+        "scan_id": scan.scan_id,
+        "repository_id": scan.repository_id,
+        "scan_type": scan.scan_type,
+        "status": scan.status,
+        "total_findings": scan.total_findings,
+        "severity_summary": scan.severity_summary,
+        "results": scan.results,
+        "created_at": (
+            scan.created_at.isoformat()
+            if scan.created_at else None
+        )
+    }
